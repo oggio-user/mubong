@@ -46,7 +46,7 @@ button:disabled,button.dis{border-color:var(--dis);color:var(--dis);background:t
 .pc .rs{font-size:17px;color:var(--sub);font-weight:700}
 .pc .nr{position:absolute;right:10px;top:10px;font-size:12px;background:var(--red);color:#fff;border-radius:10px;padding:2px 8px}
 .pc.first{border-color:var(--red);box-shadow:0 0 0 4px #ffd400;padding:18px 16px}
-.pc.first .n{font-size:29px}.pc.first .pt{font-size:56px}.pc.first .wp{font-size:20px}.pc.first .rk2{font-size:20px}
+.pc.first .n{font-size:29px}.pc.first .pt{font-size:56px}.pc.first .wp{font-size:17px}.pc.first .rk2{font-size:20px}
 .mo{position:fixed;inset:0;background:var(--ov);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .md{background:var(--card);border-radius:20px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
 .md h3{margin:0 0 12px}.md .ops{display:flex;flex-wrap:wrap;gap:8px}.md .ops button{flex:1 0 40%}
@@ -79,7 +79,7 @@ const fmt=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',h
 function put(slot){try{localStorage.setItem(KEY+'-'+slot,JSON.stringify({t:Date.now(),S}));return true}catch(e){return false}}
 function get(slot){try{const r=JSON.parse(localStorage.getItem(KEY+'-'+slot));return r&&r.S&&r.S.ps?r:null}catch(e){return null}}
 function toast(m){const d=el(`<div class="toast">${esc(m)}</div>`);document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
-function restore(r){stop();S=r.S;if(S.holes)S.holes.forEach(h=>{if(h.fin===undefined)h.fin=h.done;if(!h.set)h.set=h.sc.map(v=>v!==2)});S.screen=='fin'?fin():S.screen=='game'?game():home()}
+function restore(r){stop();S=r.S;if(S.holes&&S.holes.some(h=>h.set!==undefined))S.holes.forEach(h=>{const fn=h.fin!==undefined?h.fin:h.done;if(!fn){h.done=false;h.sc=h.sc.map((v,i)=>h.set&&h.set[i]?v:null)}delete h.set;delete h.fin});S.screen=='fin'?fin():S.screen=='game'?game():home()}
 function loadModal(){
   const a=get('auto'),b=get('manual');
   if(!a&&!b){alertBox('저장된 데이터가 없습니다');return}
@@ -128,7 +128,7 @@ function startGame(){
   ps.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
   ps.forEach(p=>{p.base=100;ps.forEach(q=>{if(q!==p)p.base+=Math.max(-15,Math.min(15,p.avg-q.avg))})});
   S.ps=ps;S.cur=0;
-  S.holes=Array.from({length:18},()=>({par:4,dbl:false,man:false,near:null,done:false,fin:false,set:ps.map(()=>false),sc:ps.map(()=>2)}));
+  S.holes=Array.from({length:18},()=>({par:4,dbl:false,man:false,near:null,done:false,sc:ps.map(()=>null)}));
   S.screen='game';game();
 }
 
@@ -159,7 +159,7 @@ function syncDbl(){for(let k=1;k<18;k++){const h=S.holes[k];if(!h.man)h.dbl=S.ho
 function totals(upto){
   syncDbl();
   const t=S.ps.map(p=>p.base),u=upto==null?18:upto;
-  for(let k=0;k<u;k++){delta(S.holes[k]).forEach((v,i)=>t[i]+=v)}
+  for(let k=0;k<u;k++){const h=S.holes[k];if(h.sc.some(v=>v===null))continue;delta(h).forEach((v,i)=>t[i]+=v)}
   return t;
 }
 
@@ -193,26 +193,22 @@ function board(k,fixed){
 /* ---------- 우승확률 (남은 홀을 규칙대로 가상 플레이) ---------- */
 function predict(N){
   syncDbl();
-  const n=S.ps.length,nf=[],hist=[];
-  S.holes.forEach((h,k)=>{(h.fin?hist:nf).push(k)});
-  const R=nf.length,t=totals(),t0=S.ps.map(p=>p.base);
-  hist.forEach(k=>delta(S.holes[k]).forEach((v,i)=>t0[i]+=v));
-  if(R==0){const mx=Math.max(...t),nw=t.filter(v=>v==mx).length;return S.ps.map((p,i)=>({p:t[i]==mx?1/nw:0}))}
-  const c=hist.length,BASEP=[.027,.162,.54,.216,.054,.005,.001];
+  const n=S.ps.length,hist=[],nf=[];
+  S.holes.forEach((h,k)=>{(k<S.cur?hist:nf).push(k)});
+  const t0=totals(S.cur),c=hist.length,BASEP=[.027,.162,.54,.216,.054,.005,.001];
   const prior=p=>{const ph=Math.max(-1,Math.min(1,.09*((p.avg||80)-80))),w=BASEP.map((v,l)=>v*Math.exp(ph*l)),z=w.reduce((a,b)=>a+b,0);return w.map(v=>v/z)};
-  const dist=S.ps.map((p,i)=>{const cnt=Array(7).fill(0);hist.forEach(k=>cnt[Math.min(6,S.holes[k].sc[i])]++);return prior(p).map((v,l)=>(v*30+cnt[l])/(30+c))});
-  let sd=7+c*131+R*17;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
+  const dist=S.ps.map((p,i)=>{const cnt=Array(7).fill(0);hist.forEach(k=>{const l=S.holes[k].sc[i];if(l!==null)cnt[Math.min(6,l)]++});return prior(p).map((v,l)=>(v*30+cnt[l])/(30+c))});
+  let sd=7+c*131+nf.length*17;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
   const draw=d=>{let u=rnd();for(let l=0;l<7;l++){u-=d[l];if(u<=0)return l}return 6};
   const wins=Array(n).fill(0);
   for(let q=0;q<N;q++){
     const f=t0.slice();
     const dq=dist.map(d=>{const ph=(rnd()+rnd()+rnd()-1.5)*.6,w=d.map((v,l)=>v*Math.exp(-ph*l)),z=w.reduce((a,b)=>a+b,0);return w.map(v=>v/z)});
-    const dp=dq.map(d=>{const w=d.slice();w[2]*=4;const z=w.reduce((a,b)=>a+b,0);return w.map(v=>v/z)});
     let prev=false;
     nf.forEach((k,idx)=>{
-      const h=S.holes[k],live=h.done;
-      const sc=S.ps.map((_,i)=>live&&h.set&&h.set[i]?h.sc[i]:draw(live?dp[i]:dq[i]));
-      const tmp={par:live?h.par:4,near:live?h.near:null,dbl:idx==0?h.dbl:prev,sc};
+      const h=S.holes[k],live=idx==0;
+      const sc=S.ps.map((_,i)=>live&&h.sc[i]!==null?h.sc[i]:draw(dq[i]));
+      const tmp={par:live?h.par:4,near:live?h.near:null,dbl:live?h.dbl:prev,sc};
       delta(tmp).forEach((v,i)=>f[i]+=v);
       prev=trigger(tmp);
     });
@@ -224,10 +220,10 @@ function predict(N){
 
 /* ---------- 본게임 ---------- */
 function game(){
-  const t=totals(),h=S.holes[S.cur];
+  const t=totals(S.cur),h=S.holes[S.cur],ok=done(h);
   const rk=t.map(v=>1+t.filter(x=>x>v).length),tie=new Set(t).size==1;
   const order=t.map((_,i)=>i).sort((a,b)=>t[b]-t[a]||a-b),pr=predict(600);
-  const none=h.near==null||h.near===-1;
+  const none=h.near===-1;
   $('#app').innerHTML=`<div class="top"><h1>무봉리의 <span style="color:#ff8c00">골</span><span style="color:#e60000">프</span><span style="color:#0050e6">존</span></h1><span class="hn">${S.cur+1}번홀 입니다</span>${fsBtn()}<button id="sv" class="sm r">저장</button><button id="ld" class="sm">불러오기</button></div>
   <div class="nav"><button id="pv" ${S.cur?'':'disabled'}>이전홀</button>
    <div class="mid">
@@ -235,33 +231,34 @@ function game(){
     <div class="mg"><button data-d="0" class="pan ${h.dbl?'':'gr'}">민판 1배</button><button data-d="1" class="pan ${h.dbl?'gr':''}">배판 2배</button></div>
     ${h.par==3?`<div class="mg"><b>니어리스트</b>${S.ps.map((p,i)=>`<button data-nr="${i}" class="${h.near===i?'on':''}">${esc(p.name)}</button>`).join('')}<button data-nr="-1" class="${none?'on':''}">없음</button></div>`:''}
    </div>
-   <button id="nx" class="on">${S.cur==17?'결과보기':'다음홀'}</button></div>
-  <div class="tabs">${S.holes.map((_,i)=>`<span data-h="${i}" class="${i==S.cur?'cur':''}" ${i==S.cur?'id="ct"':''}>${i+1}번홀</span>`).join('')}</div>
-  <div class="pl">${order.map(i=>{const p=S.ps[i];return `<button class="pc ${h.sc[i]!==2?'on':''} ${rk[i]==1&&!tie?'first':''}" data-p="${i}">
+   <button id="nx" class="${ok?'on':'dis'}">${S.cur==17?'결과보기':'다음홀'}</button></div>
+  <div class="tabs">${S.holes.map((_,i)=>`<span class="${i==S.cur?'cur':''}" ${i==S.cur?'id="ct"':''}>${i+1}번홀</span>`).join('')}</div>
+  <div class="pl">${order.map(i=>{const p=S.ps[i];return `<button class="pc ${h.sc[i]!==null?'on':''} ${rk[i]==1&&!tie?'first':''}" data-p="${i}">
     ${h.near===i&&h.par==3?'<span class="nr">니어리스트</span>':''}
     <span class="n">${esc(p.name)}</span><span class="pt">${t[i]}<small class="wp">우승확률 ${Math.round(pr[i].p*100)}%</small></span>
-    <span class="rk2">${rk[i]==1&&!tie?'👑 ':''}현재 ${rk[i]}등</span><span class="rs">${label(h.par,h.sc[i])}</span></button>`}).join('')}</div>${board(S.cur-1)}`;
+    <span class="rk2">${rk[i]==1&&!tie?'👑 ':''}현재 ${rk[i]}등</span><span class="rs">${h.sc[i]!==null?label(h.par,h.sc[i]):'결과 선택'}</span></button>`}).join('')}</div>${board(S.cur-1)}`;
   const ct=$('#ct');if(ct)ct.scrollIntoView({inline:'center',block:'nearest'});
-  $('#pv').onclick=()=>{if(S.cur>0){leave();S.cur--;game()}};
+  $('#pv').onclick=()=>{if(S.cur>0){S.cur--;game()}};
   $('#nx').onclick=next;
-  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{leave();S.cur=+b.dataset.h;game()});
-  document.querySelectorAll('[data-par]').forEach(b=>b.onclick=()=>{const p=+b.dataset.par;if(p!=h.par){h.par=p;h.sc=S.ps.map(()=>2);h.set=S.ps.map(()=>false);h.near=null}game()});
+  document.querySelectorAll('[data-par]').forEach(b=>b.onclick=()=>{const p=+b.dataset.par;if(p!=h.par){h.par=p;h.sc=S.ps.map(()=>null);h.near=null}game()});
   document.querySelectorAll('[data-nr]').forEach(b=>b.onclick=()=>{h.near=+b.dataset.nr;game()});
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{h.dbl=b.dataset.d=='1';h.man=true;game()});
   document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>pick(+b.dataset.p));
   bindTools();put('auto');
 }
-function leave(){const h=S.holes[S.cur];if(h.done)h.fin=true}
 function modal(html){const m=el(`<div class="mo"><div class="md">${html}</div></div>`);document.body.appendChild(m);return m}
 function pick(i){
   const h=S.holes[S.cur];
   const m=modal(`<h3>${esc(S.ps[i].name)} — ${S.cur+1}번홀 (Par${h.par})</h3><div class="ops">${opts(h.par).map(o=>`<button data-l="${o.l}" class="${h.sc[i]===o.l?'on':''}">${o.t}</button>`).join('')}</div><button class="cl">닫기</button>`);
-  m.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{h.sc[i]=+b.dataset.l;h.done=true;h.set[i]=true;m.remove();game()});
+  m.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{h.sc[i]=+b.dataset.l;m.remove();game()});
   m.querySelector('.cl').onclick=()=>m.remove();
 }
 function alertBox(msg){const m=modal(`<h3>${msg}</h3><button class="on" style="width:100%">확인</button>`);m.querySelector('button').onclick=()=>m.remove()}
+function done(h){return h.sc.every(v=>v!==null)&&(h.par!=3||h.near!=null)}
 function next(){
-  S.holes[S.cur].done=true;S.holes[S.cur].fin=true;
+  const h=S.holes[S.cur];
+  if(!done(h)){alertBox(h.par==3&&h.sc.every(v=>v!==null)?'니어리스트를 선택하거나 [없음]을 눌러 주십시오':'모든 참가자의 결과를 선택해 주십시오');return}
+  h.done=true;
   if(S.cur==17){S.screen='fin';return fin()}
   S.cur++;game();
 }
