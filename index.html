@@ -235,6 +235,7 @@ function game(){
   const order=t.map((_,i)=>i).sort((a,b)=>t[b]-t[a]||a-b),pr=predict(600);
   const none=h.near===-1;
   $('#app').innerHTML=`<div class="top"><h1>무봉리의 <span style="color:#ff8c00">골</span><span style="color:#e60000">프</span><span style="color:#0050e6">존</span></h1><span class="hn">${S.cur+1}번홀 입니다</span>${fsBtn()}<button id="sv" class="sm r">저장</button><button id="ld" class="sm">불러오기</button></div>
+  <div class="tabs">${S.holes.map((_,i)=>`<span class="${i==S.cur?'cur':''}" ${i==S.cur?'id="ct"':''}>${i+1}번홀</span>`).join('')}</div>
   <div class="nav"><button id="pv" ${S.cur?'':'disabled'}>이전홀</button>
    <div class="mid">
     <div class="mg">${[3,4,5,6].map(p=>`<button data-par="${p}" class="${h.par==p?'on':''}">Par${p}</button>`).join('')}</div>
@@ -242,7 +243,6 @@ function game(){
     ${h.par==3?`<div class="mg"><b>니어리스트</b>${S.ps.map((p,i)=>`<button data-nr="${i}" class="nrb ${h.near===i?'on':''}">${esc(p.name)}</button>`).join('')}<button data-nr="-1" class="nrb ${none?'on':''}">없음</button></div>`:''}
    </div>
    <button id="nx" class="${ok?'on':'dis'}">${S.cur==17?'결과보기':'다음홀'}</button></div>
-  <div class="tabs">${S.holes.map((_,i)=>`<span class="${i==S.cur?'cur':''}" ${i==S.cur?'id="ct"':''}>${i+1}번홀</span>`).join('')}</div>
   <div class="pl">${order.map(i=>{const p=S.ps[i];return `<button class="pc ${h.sc[i]!==null?'on':''} ${rk[i]==1&&!tie?'first':''}" data-p="${i}">
     
     <span class="n">${esc(p.name)}${h.near===i&&h.par==3?'<em class="nr">니어리스트</em>':''}</span><span class="pt">${t[i]}<small class="wp">우승확률 ${Math.round(pr[i].p*100)}%</small></span>
