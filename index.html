@@ -42,15 +42,17 @@ button:disabled,button.dis{background:#e4eae8;color:var(--dis);cursor:not-allowe
 .pl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:6px}
 .pc{text-align:left;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:3px;position:relative;background:#fff;color:var(--ink);box-shadow:var(--sh)}
 .pc .n{font-weight:700;font-size:23px;text-align:center;width:100%}
-.pc .pt{font-size:42px;font-weight:700;font-family:'GSHyeja','GS혜자로운체','Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif;color:var(--g);line-height:1.15;white-space:nowrap}
+.pc .pt{font-size:42px;font-weight:700;font-family:'GSHyeja','GS혜자로운체','Malgun Gothic','맑은 고딕','Noto Sans KR',sans-serif;color:var(--g);line-height:1.15}
 .pc.on{background:var(--grad);color:#fff}.pc.on .pt{color:var(--yl)}
-.wp{font-size:17px;font-family:'Noto Sans KR',sans-serif;margin-left:10px;color:#000;background:#fff;border-radius:10px;padding:1px 8px;box-shadow:inset 0 0 0 1px #c7ddd5}
-.rk2{font-size:18px;font-weight:700;color:var(--red)}.pc.on .rk2{color:var(--yl)}
-.pc .rs{align-self:flex-start;margin-top:4px;padding:3px 14px;border-radius:14px;background:var(--navy);color:var(--yl);font-size:17px;font-weight:700}
+.wp{display:block;width:fit-content;white-space:nowrap;font-size:19px;font-family:'Noto Sans KR',sans-serif;margin:4px 0 2px;color:#000;background:#fff;border-radius:12px;padding:2px 12px;box-shadow:inset 0 0 0 1px #c7ddd5}
+.rrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}.rk2{font-size:20px;font-weight:700;color:var(--red)}.pc.on .rk2{color:var(--yl)}
+.srow{display:flex;align-items:center;justify-content:space-between}.cf2{display:flex;flex-direction:column;align-items:center;gap:2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}.cf2 b{font-size:15px;background:linear-gradient(#ffe27a,#f2b705);color:#4a3200;border-radius:10px;padding:1px 9px}
+.cf{font-style:normal;background:var(--yl);color:#3b2a00;border-radius:10px;padding:2px 10px;margin-left:8px;font-size:15px;font-weight:700}
+.pc .rs{padding:3px 12px;border-radius:14px;background:#3fa38b;color:#fff;font-size:16px;font-weight:700;line-height:1.3}
 .pc.on .rs{background:#fff;color:var(--gd)}
 .pc .nr{font-size:13px;font-style:normal;background:var(--red);color:#fff;border-radius:10px;padding:2px 8px;margin-left:8px;vertical-align:middle;white-space:nowrap}
 .pc.first{box-shadow:0 0 0 4px var(--yl),0 8px 22px rgba(40,90,80,.28);padding:18px 16px}
-.pc.first .n{font-size:29px}.pc.first .pt{font-size:48px}.pc.first .wp{font-size:17px}.pc.first .rk2{font-size:20px}
+.pc.first .n{font-size:29px}.pc.first .pt{font-size:48px}.pc.first .wp{font-size:19px}.pc.first .rk2{font-size:20px}
 .mo{position:fixed;inset:0;background:var(--ov);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .md{background:#fff;border-radius:24px;padding:0;max-width:440px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .md h3{margin:0;padding:16px 18px;background:var(--grad);color:#fff;font-size:20px}.md h3 small{font-weight:400;opacity:.9;margin-left:6px;font-size:14px}
@@ -76,6 +78,7 @@ canvas{position:fixed;inset:0;pointer-events:none;z-index:40}
 <script>
 const NAMES=['거침없이곧장','도명파파','망나니오빠','무봉리이장','준본부장','Guest'];
 const LV=['이글','버디','파','보기','더블','트리플','쿼드러플','퀀터플'];
+const MEDAL='<span class="cf2"><svg viewBox="0 0 64 80" width="72" height="90" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".5" stop-color="#f6c21b"/><stop offset="1" stop-color="#c98a00"/></linearGradient></defs><path d="M14 0h14l8 28H22z" fill="#d63a5e"/><path d="M50 0H36l-8 28h14z" fill="#3d6fe0"/><circle cx="32" cy="53" r="24" fill="url(#gm)" stroke="#b8860b" stroke-width="3"/><circle cx="32" cy="53" r="17" fill="none" stroke="#fff6c4" stroke-width="2"/><path d="M32 41l4 8 9 1-6.5 6 2 9-8.5-4.5L23.5 65l2-9L19 50l9-1z" fill="#fff6c4"/></svg><b>우승 확정</b></span>';
 const KEY='mubongri-golfzone';
 let S;
 function fresh(){return{screen:'home',sel:NAMES.map(()=>false),avg:NAMES.map(()=>80),guest:''}}
@@ -201,10 +204,38 @@ function board(k,fixed){
 }
 
 /* ---------- 우승확률 (남은 홀을 규칙대로 가상 플레이) ---------- */
+/* ---------- 우승 확정 판정: 1등이 최악, 2등 이하가 최고의 결과를 내도 역전 불가인지 ---------- */
+function clinch(){
+  const n=S.ps.length,t=totals(S.cur),mx=Math.max(...t),top=t.map((v,i)=>v==mx?i:-1).filter(i=>i>=0);
+  if(top.length!=1)return -1;
+  const L=top[0],h=S.holes[S.cur],fut=17-S.cur;
+  const s=(a,b)=>a<b?pts(a,b):a>b?-pts(b,a):0;
+  const swing=(R,m,hh)=>{
+    const lv=i=>{if(hh&&hh.sc[i]!==null)return [hh.sc[i]];const mxl=hh?hh.par+2:8;return Array.from({length:mxl+1},(_,l)=>l)};
+    const others=S.ps.map((_,i)=>i).filter(i=>i!=L&&i!=R);
+    let best=-1e9;
+    for(const a of lv(R))for(const b of lv(L)){
+      let d=2*m*s(a,b);
+      for(const k of others){let mk=-1e9;for(const c of lv(k))mk=Math.max(mk,s(a,c)-s(b,c));d+=m*mk}
+      if(!hh||(hh.par==3&&hh.near==null))d+=n*m;
+      else if(hh.par==3&&hh.near>=0){if(hh.near==L)d+=(b>2?n*m:-n*m);else if(hh.near==R)d+=(a<=2?n*m:-n*m)}
+      best=Math.max(best,d);
+    }
+    return best;
+  };
+  for(let R=0;R<n;R++){
+    if(R==L)continue;
+    const worst=swing(R,h.dbl?2:1,h)+fut*swing(R,2,null);
+    if(t[L]-t[R]-worst<=0)return -1;
+  }
+  return L;
+}
+
 function predict(N){
   syncDbl();
   const n=S.ps.length,hist=[],nf=[];
   S.holes.forEach((h,k)=>{(k<S.cur?hist:nf).push(k)});
+  const cl=clinch();if(cl>=0)return S.ps.map((_,i)=>({p:i==cl?1:0,u:i==cl?1000:0,c:i==cl}));
   const t0=totals(S.cur),c=hist.length,BASEP=[.027,.162,.54,.216,.054,.005,.001];
   const prior=p=>{const ph=Math.max(-1,Math.min(1,.09*((p.avg||80)-80))),w=BASEP.map((v,l)=>v*Math.exp(ph*l)),z=w.reduce((a,b)=>a+b,0);return w.map(v=>v/z)};
   const dist=S.ps.map((p,i)=>{const cnt=Array(7).fill(0);hist.forEach(k=>{const l=S.holes[k].sc[i];if(l!==null)cnt[Math.min(6,l)]++});return prior(p).map((v,l)=>(v*30+cnt[l])/(30+c))});
@@ -225,7 +256,10 @@ function predict(N){
     const mx=Math.max(...f),nw=f.filter(v=>v==mx).length;
     f.forEach((v,i)=>{if(v==mx)wins[i]+=1/nw});
   }
-  return S.ps.map((p,i)=>({p:Math.min(.99,Math.max(.01,wins[i]/N))}));
+  const raw=S.ps.map((p,i)=>Math.min(.99,Math.max(.01,wins[i]/N))),z=raw.reduce((a,b)=>a+b,0);
+  const x=raw.map(v=>v/z*1000),u=x.map(Math.floor);let rem=1000-u.reduce((a,b)=>a+b,0);
+  x.map((v,i)=>[v-u[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,rem).forEach(e=>u[e[1]]++);
+  return S.ps.map((p,i)=>({p:u[i]/1000,u:u[i],c:false}));
 }
 
 /* ---------- 본게임 ---------- */
@@ -245,8 +279,8 @@ function game(){
    <button id="nx" class="${ok?'on':'dis'}">${S.cur==17?'결과보기':'다음홀'}</button></div>
   <div class="pl">${order.map(i=>{const p=S.ps[i];return `<button class="pc ${h.sc[i]!==null?'on':''} ${rk[i]==1&&!tie?'first':''}" data-p="${i}">
     
-    <span class="n">${esc(p.name)}${h.near===i&&h.par==3?'<em class="nr">니어리스트</em>':''}</span><span class="pt">${t[i]}<small class="wp">우승확률 ${Math.round(pr[i].p*100)}%</small></span>
-    <span class="rk2">${rk[i]==1&&!tie?'👑 ':''}현재 ${rk[i]}등</span><span class="rs">${h.sc[i]!==null?label(h.par,h.sc[i]):'결과 선택'}</span></button>`}).join('')}</div>${board(S.cur-1)}`;
+    <span class="n">${esc(p.name)}${h.near===i&&h.par==3?'<em class="nr">니어리스트</em>':''}</span><span class="pt">${pr[i].c?`<span class="srow"><span>${t[i]}</span>${MEDAL}</span>`:t[i]}<small class="wp">우승확률 ${(pr[i].u/10).toFixed(1)}%</small></span>
+    <span class="rrow"><span class="rk2">${rk[i]==1&&!tie?'👑 ':''}현재 ${rk[i]}등</span><span class="rs">${h.sc[i]!==null?label(h.par,h.sc[i]):'결과 선택'}</span></span></button>`}).join('')}</div>${board(S.cur-1)}`;
   const ct=$('#ct');if(ct)ct.scrollIntoView({inline:'center',block:'nearest'});
   $('#pv').onclick=()=>{if(S.cur>0){S.cur--;game()}};
   $('#nx').onclick=next;
